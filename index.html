@@ -7,28 +7,29 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Money Keeper">
-<meta name="theme-color" content="#f3f6f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0c1512" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef4ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1630" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <title>Money Keeper</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header id="top">
-  <h1 id="title">Tổng quan</h1>
-  <button class="icon-btn" data-act="settings" aria-label="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  <div class="mascot" aria-hidden="true"><img src="icons/mascot.png" alt=""><img class="mood" id="mood" alt="" hidden></div>
+  <div class="htxt"><h1 id="title">Tổng quan</h1><div class="sub" id="subtitle"></div></div>
+  <button class="icon-btn" data-act="settings" aria-label="Cài đặt"><img src="icons/emoji/gear.png" alt=""></button>
 </header>
 <main id="view"></main>
 <nav id="tabs">
-  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg>Tổng quan</button>
-  <button data-tab="tx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/></svg>Sổ chi</button>
+  <button data-tab="home" class="on"><img src="icons/emoji/bar_chart.png" alt="">Tổng quan</button>
+  <button data-tab="tx"><img src="icons/emoji/spiral_notepad.png" alt="">Sổ chi</button>
   <button class="add" data-act="addTx" aria-label="Thêm giao dịch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button data-tab="subs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.5V9h-4.5"/><path d="M12 8v4l2.5 2"/></svg>Định kỳ</button>
-  <button data-tab="assets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3.5 20.5h17"/></svg>Tài sản</button>
+  <button data-tab="subs"><img src="icons/emoji/spiral_calendar.png" alt="">Định kỳ</button>
+  <button data-tab="assets"><img src="icons/emoji/gem_stone.png" alt="">Tài sản</button>
 </nav>
 <div id="sheet-bg" data-act="close"></div>
 <section id="sheet" role="dialog"></section>

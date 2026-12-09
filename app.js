@@ -47,7 +47,7 @@ const DEFAULT_CATS = [
   ['dilai', '🚕', 'Đi lại', ['Grab / taxi', 'Xe buýt / tàu', 'Vé máy bay', 'Xe khách']],
   ['hoc', '📚', 'Học vấn', ['Học phí', 'Sách / tài liệu', 'Khoá học online', 'Hội nghị / hội thảo', 'Văn phòng phẩm', 'Thi cử / chứng chỉ']],
   ['suckhoe', '💊', 'Sức khoẻ', ['Khám bệnh', 'Thuốc', 'Bảo hiểm sức khoẻ', 'Gym / thể thao', 'Nha khoa']],
-  ['giadinh', '👨‍👩‍👧', 'Gia đình', ['Gửi bố mẹ', 'Con cái', 'Đồ gia dụng', 'Người giúp việc']],
+  ['giadinh', '🏡', 'Gia đình', ['Gửi bố mẹ', 'Con cái', 'Đồ gia dụng', 'Người giúp việc']],
   ['dulich', '✈️', 'Du lịch', ['Vé / di chuyển', 'Khách sạn', 'Ăn uống du lịch', 'Vé tham quan', 'Quà lưu niệm']],
   ['muasam', '🛍️', 'Mua sắm', ['Quần áo / giày dép', 'Đồ điện tử', 'Đồ dùng cá nhân', 'Nội thất', 'Mua online']],
   ['giaitri', '🎬', 'Giải trí', ['Phim / nhạc', 'Game', 'Sự kiện / concert', 'Sở thích']],
@@ -137,7 +137,7 @@ function processSubs() {
 /* ---------- Giao diện chung ---------- */
 let tab = 'home', curMonth = ym(todayStr()), txFilter = '';
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
-function openSheet(html) { $('#sheet').innerHTML = html; $('#sheet').scrollTop = 0; document.body.classList.add('sheet-open'); }
+function openSheet(html) { $('#sheet').innerHTML = emojify(html); $('#sheet').scrollTop = 0; document.body.classList.add('sheet-open'); }
 function closeSheet() { document.body.classList.remove('sheet-open'); }
 const sheetHead = (title, saveAct, saveLabel = 'Lưu') =>
   `<div class="sheet-head"><button data-act="close">Huỷ</button><b>${title}</b>${saveAct ? `<button class="save" data-act="${saveAct}">${saveLabel}</button>` : '<span style="width:40px"></span>'}</div>`;
@@ -145,8 +145,18 @@ const bar = (used, limit, c) => {
   const p = limit ? used / limit : 0;
   return `<div class="bar ${p >= 1 ? 'x' : p >= .8 ? 'w' : ''}"><i style="${c ? `--c:${c};` : ''}width:${Math.min(100, p * 100).toFixed(1)}%"></i></div>`;
 };
+/* Biểu tượng 3D (Fluent Emoji, MIT): thay emoji bằng ảnh, trừ trong <option>/<textarea> và thuộc tính */
+const EMOJI = {"🍜": "steaming_bowl", "🏠": "house", "🛵": "motor_scooter", "🚕": "taxi", "📚": "books", "💊": "pill", "✈️": "airplane", "🛍️": "shopping_bags", "🎬": "clapper_board", "📱": "mobile_phone", "🎁": "wrapped_gift", "💇": "lipstick", "🐾": "paw_prints", "💼": "briefcase", "🧾": "receipt", "📦": "package", "💰": "money_bag", "🩺": "stethoscope", "🎉": "party_popper", "📈": "chart_increasing", "💵": "dollar_banknote", "🏦": "bank", "📲": "mobile_phone_with_arrow", "💳": "credit_card", "🥇": "1st_place_medal", "💱": "currency_exchange", "📊": "bar_chart", "🧺": "basket", "🪙": "coin", "🛡️": "shield", "🤝": "handshake", "🏍️": "motorcycle", "🏡": "house_with_garden", "📉": "chart_decreasing", "🐷": "pig_face", "🏷️": "label", "🐴": "horse_face", "🗓️": "spiral_calendar", "🗒️": "spiral_notepad", "💎": "gem_stone", "⚙️": "gear", "✨": "sparkles", "💦": "sweat_droplets", "😱": "face_screaming_in_fear", "🔍": "magnifying_glass_tilted_left", "📷": "camera_with_flash", "⬇️": "down_arrow", "⬆️": "up_arrow", "📄": "page_facing_up", "🗂️": "card_index_dividers", "⚠️": "warning", "🥕": "carrot", "⇄": "counterclockwise_arrows_button", "👨‍👩‍👧": "house_with_garden"};
+const EMO_RE = new RegExp(Object.keys(EMOJI).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+function emojify(html) {
+  let skip = 0;
+  return html.split(/(<[^>]+>)/).map(seg => {
+    if (seg[0] === '<') { if (/^<(option|textarea|title)\b/i.test(seg)) skip++; else if (/^<\/(option|textarea|title)>/i.test(seg)) skip--; return seg; }
+    return skip ? seg : seg.replace(EMO_RE, ch => `<img class="e" src="icons/emoji/${EMOJI[ch]}.png" alt="${ch}">`);
+  }).join('');
+}
 /* Màu các mệnh giá tiền polymer: 100k, 500k, 200k, 10k, 50k, 20k, 5k(…), xám */
-const COLORS = ['#1f7a5c', '#2a8fa3', '#b5523b', '#b8862a', '#9b4f86', '#3a6ab0', '#6f8f3a', '#c0703a', '#5a6fa0', '#8a5a44', '#7f8f88'];
+const COLORS = ['#3d7cf0', '#f5a524', '#2fb38a', '#f06a7a', '#8b6cf0', '#38b6e0', '#ff8a4c', '#e563b4', '#5b8a3a', '#a07850', '#8091b2'];
 const catColor = id => { const i = D.cats.findIndex(c => c.id === id); return i < 0 ? COLORS[10] : COLORS[i % 10]; };
 const icoC = id => `style="--c:${catColor(id)}"`;
 /* Hoa văn lượn sóng kiểu giấy bạc */
@@ -164,7 +174,13 @@ const money = n => `${Math.round(n || 0).toLocaleString('vi-VN')}<small>₫</sma
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('#title').textContent = { home: 'Tổng quan', tx: 'Sổ chi tiêu', subs: 'Gói định kỳ', assets: 'Tài sản' }[tab];
-  $('#view').innerHTML = { home: viewHome, tx: viewTx, subs: viewSubs, assets: viewAssets }[tab]();
+  $('#view').innerHTML = emojify({ home: viewHome, tx: viewTx, subs: viewSubs, assets: viewAssets }[tab]());
+  /* Chú ngựa đổi tâm trạng theo hạn mức */
+  const lim = +D.budget.total, sp = sumType(monthTx(ym(todayStr())), 'exp'), r = lim ? sp / lim : 0;
+  const mood = $('#mood'); const mf = r >= 1 ? 'face_screaming_in_fear' : r >= .8 ? 'sweat_droplets' : lim ? 'sparkles' : '';
+  mood.hidden = !mf; if (mf) mood.src = `icons/emoji/${mf}.png`;
+  $('#subtitle').textContent = { home: !lim ? 'Đặt hạn mức để ngựa nhắc bạn nhé' : r >= 1 ? 'Ối, vượt hạn mức rồi!' : r >= .8 ? 'Sắp chạm hạn mức, chậm lại nha' : 'Chi tiêu đang trong tầm kiểm soát',
+    tx: 'Mọi khoản thu chi của bạn', subs: 'Các gói trả tiền định kỳ', assets: 'Tiền, tiết kiệm và tài sản' }[tab];
 }
 const monthNav = () => `<div class="month-nav"><button data-act="month" data-k="-1">‹</button><b>${monthLabel(curMonth)}</b><button data-act="month" data-k="1">›</button></div>`;
 
@@ -180,7 +196,7 @@ function viewHome() {
   let h = monthNav();
 
   const p = limit ? spent / limit : 0, st = p >= 1 ? 'x' : p >= .8 ? 'w' : '';
-  h += `<section class="note ${st}">${guilloche()}<div class="seal"></div>`;
+  h += `<section class="note ${st}"><div class="seal"></div><img class="pet" src="icons/emoji/${st === 'x' ? 'money_with_wings' : st === 'w' ? 'coin' : 'money_bag'}.png" alt="">`;
   if (limit) {
     const left = limit - spent;
     h += `<div class="lbl">${left >= 0 ? (isNow ? 'Còn được tiêu tháng này' : 'Còn dư so với hạn mức') : 'Đã vượt hạn mức'}</div>
@@ -496,7 +512,7 @@ function openSettings() {
     <div class="hint">Dữ liệu chỉ nằm trên iPhone này. Hãy xuất sao lưu định kỳ (ví dụ đầu mỗi tháng) và lưu vào iCloud Drive. Nếu xoá app khỏi màn hình chính, dữ liệu sẽ mất.</div>
     <h2>Khác</h2>
     <button class="btn danger" data-act="reset">Xoá toàn bộ dữ liệu</button>
-    <div class="hint" style="text-align:center">Money Keeper · bản 1.2</div>`);
+    <div class="hint" style="text-align:center">Money Keeper · bản 1.3</div>`);
 }
 function openBudget() {
   const exp = D.cats.filter(c => c.kind === 'exp' && !c.hidden);
