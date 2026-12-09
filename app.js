@@ -18,6 +18,7 @@ const fmtShort = n => {
 };
 const monthLabel = m => { const [y, mo] = m.split('-'); return `Tháng ${+mo}/${y}`; };
 const addMonths = (m, k) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const dayVN = d => { const t = todayStr(); if (d === t) return 'Hôm nay'; const w = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'][new Date(d + 'T00:00').getDay()]; return `${w}, ${d.slice(8)}/${d.slice(5, 7)}`; };
 const dateVN = d => { const [y, m, dd] = d.split('-'); return `${dd}/${m}/${y}`; };
 
 /* "45k" → 45000, "1tr2" → 1200000, "1.5tr" → 1500000, "45.000" → 45000 */
@@ -140,16 +141,29 @@ function openSheet(html) { $('#sheet').innerHTML = html; $('#sheet').scrollTop =
 function closeSheet() { document.body.classList.remove('sheet-open'); }
 const sheetHead = (title, saveAct, saveLabel = 'Lưu') =>
   `<div class="sheet-head"><button data-act="close">Huỷ</button><b>${title}</b>${saveAct ? `<button class="save" data-act="${saveAct}">${saveLabel}</button>` : '<span style="width:40px"></span>'}</div>`;
-const bar = (used, limit) => {
+const bar = (used, limit, c) => {
   const p = limit ? used / limit : 0;
-  return `<div class="bar ${p >= 1 ? 'x' : p >= .8 ? 'w' : ''}"><i style="width:${Math.min(100, p * 100).toFixed(1)}%"></i></div>`;
+  return `<div class="bar ${p >= 1 ? 'x' : p >= .8 ? 'w' : ''}"><i style="${c ? `--c:${c};` : ''}width:${Math.min(100, p * 100).toFixed(1)}%"></i></div>`;
 };
-const COLORS = ['#0a84ff', '#ff9f0a', '#30d158', '#ff375f', '#bf5af2', '#64d2ff', '#ffd60a', '#ac8e68', '#5e5ce6', '#ff6961', '#8e8e93'];
+/* Màu các mệnh giá tiền polymer: 100k, 500k, 200k, 10k, 50k, 20k, 5k(…), xám */
+const COLORS = ['#1f7a5c', '#2a8fa3', '#b5523b', '#b8862a', '#9b4f86', '#3a6ab0', '#6f8f3a', '#c0703a', '#5a6fa0', '#8a5a44', '#7f8f88'];
+const catColor = id => { const i = D.cats.findIndex(c => c.id === id); return i < 0 ? COLORS[10] : COLORS[i % 10]; };
+const icoC = id => `style="--c:${catColor(id)}"`;
+/* Hoa văn lượn sóng kiểu giấy bạc */
+function guilloche() {
+  let p = '';
+  for (let k = 0; k < 16; k++) {
+    let d = ''; const amp = 10 + k * 1.6, ph = k * .45, y0 = 20 + k * 9;
+    for (let x = 0; x <= 400; x += 8) d += (x ? 'L' : 'M') + x + ',' + (y0 + amp * Math.sin(x / 38 + ph) * Math.cos(x / 97 - ph)).toFixed(1);
+    p += `<path d="${d}"/>`;
+  }
+  return `<svg class="guil" viewBox="0 0 400 200" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-width=".8">${p}</svg>`;
+}
+const money = n => `${Math.round(n || 0).toLocaleString('vi-VN')}<small>₫</small>`;
 
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('#title').textContent = { home: 'Tổng quan', tx: 'Sổ chi tiêu', subs: 'Gói định kỳ', assets: 'Tài sản' }[tab];
-  $('#fab').style.display = tab === 'assets' || tab === 'subs' ? 'none' : '';
   $('#view').innerHTML = { home: viewHome, tx: viewTx, subs: viewSubs, assets: viewAssets }[tab]();
 }
 const monthNav = () => `<div class="month-nav"><button data-act="month" data-k="-1">‹</button><b>${monthLabel(curMonth)}</b><button data-act="month" data-k="1">›</button></div>`;
@@ -165,17 +179,18 @@ function viewHome() {
   const daysLeft = isNow ? dim - new Date().getDate() + 1 : 0;
   let h = monthNav();
 
-  if (limit && spent >= limit) h += `<div class="alert x">⚠️ Bạn đã vượt hạn mức tháng <b>${fmt(spent - limit)}</b>.</div>`;
-  else if (limit && spent >= .8 * limit) h += `<div class="alert w">Bạn đã dùng ${Math.round(spent / limit * 100)}% hạn mức tháng. Chậm lại một chút nhé!</div>`;
-
-  h += `<div class="card"><div class="small muted">Đã chi trong tháng</div><div class="big">${fmt(spent)}</div>`;
+  const p = limit ? spent / limit : 0, st = p >= 1 ? 'x' : p >= .8 ? 'w' : '';
+  h += `<section class="note ${st}">${guilloche()}<div class="seal"></div>`;
   if (limit) {
-    h += bar(spent, limit) + `<div class="flex small"><span class="muted">Hạn mức ${fmt(limit)}</span><span class="${spent > limit ? 'bad' : ''}">Còn ${fmt(limit - spent)}</span></div>`;
-    if (isNow && limit > spent) h += `<div class="small" style="margin-top:6px">Mỗi ngày còn lại được tiêu khoảng <b>${fmt((limit - spent) / daysLeft)}</b> (${daysLeft} ngày)</div>`;
-  } else h += `<button class="btn" style="margin:10px 0 0" data-act="budget">Đặt hạn mức chi tiêu tháng</button>`;
-  h += `</div>`;
-
-  h += `<div class="card flex"><div><div class="small muted">Thu nhập</div><b class="pos">${fmt(income)}</b></div><div style="text-align:right"><div class="small muted">Còn dư</div><b class="${income - spent < 0 ? 'bad' : ''}">${fmt(income - spent)}</b></div></div>`;
+    const left = limit - spent;
+    h += `<div class="lbl">${left >= 0 ? (isNow ? 'Còn được tiêu tháng này' : 'Còn dư so với hạn mức') : 'Đã vượt hạn mức'}</div>
+      <div class="val">${money(Math.abs(left))}</div>
+      <div class="track"><i style="width:${Math.min(100, p * 100).toFixed(1)}%"></i></div>
+      <div class="foot"><span>Đã chi <b>${fmt(spent)}</b> / ${fmtShort(limit)}</span>${isNow && left > 0 ? `<span>~<b>${fmtShort(left / daysLeft)}</b>/ngày</span>` : ''}</div>`;
+  } else h += `<div class="lbl">Đã chi trong ${isNow ? 'tháng này' : monthLabel(curMonth).toLowerCase()}</div><div class="val">${money(spent)}</div>
+      <button class="set" data-act="budget">Đặt hạn mức chi tiêu tháng</button>`;
+  h += `</section>`;
+  h += `<div class="duo"><div><div class="s">Thu nhập</div><b class="pos">${fmt(income)}</b></div><div><div class="s">Thu trừ chi</div><b class="${income - spent < 0 ? 'bad' : ''}">${fmt(income - spent)}</b></div></div>`;
 
   // Biểu đồ tròn theo hạng mục
   const byCat = {};
@@ -186,11 +201,12 @@ function viewHome() {
   else {
     const top = entries.slice(0, 8); const rest = entries.slice(8).reduce((s, e) => s + e[1], 0);
     if (rest) top.push(['__rest', rest]);
-    h += donut(top.map(e => e[1]), spent);
+    const cols = top.map(e => catColor(e[0]));
+    h += donut(top.map(e => e[1]), spent, cols);
     h += `<div class="legend">` + top.map(([id, v], i) => {
       const c = id === '__rest' ? { icon: '', name: 'Còn lại' } : cat(id);
       const lim = +D.budget.byCat[id] || 0;
-      return `<span><i class="dot" style="background:${COLORS[i % COLORS.length]}"></i>${c.icon} ${esc(c.name)}</span><span class="${lim && v > lim ? 'bad' : ''}">${fmt(v)} <span class="muted">${Math.round(v / spent * 100)}%</span></span>`;
+      return `<span><i class="dot" style="background:${cols[i]}"></i>${c.icon} ${esc(c.name)}</span><span class="${lim && v > lim ? 'bad' : ''}">${fmt(v)} <span class="muted">${Math.round(v / spent * 100)}%</span></span>`;
     }).join('') + `</div>`;
   }
   h += `</div>`;
@@ -200,14 +216,14 @@ function viewHome() {
   if (catLims.length) {
     h += `<h2>Hạn mức theo hạng mục</h2><div class="card">` + catLims.map(([id, lim]) => {
       const used = byCat[id] || 0; const c = cat(id);
-      return `<div style="margin-bottom:8px"><div class="flex small"><span>${c.icon} ${esc(c.name)}</span><span class="${used > lim ? 'bad' : 'muted'}">${fmtShort(used)} / ${fmtShort(lim)}</span></div>${bar(used, +lim)}</div>`;
+      return `<div style="margin-bottom:8px"><div class="flex small"><span>${c.icon} ${esc(c.name)}</span><span class="${used > lim ? 'bad' : 'muted'}">${fmtShort(used)} / ${fmtShort(lim)}</span></div>${bar(used, +lim, catColor(id))}</div>`;
     }).join('') + `</div>`;
   }
 
   // 6 tháng gần nhất
   const months = Array.from({ length: 6 }, (_, i) => addMonths(curMonth, i - 5));
   h += `<h2>Thu – chi 6 tháng</h2><div class="card">${barChart(months.map(mm => { const l = monthTx(mm); return { label: 'T' + +mm.slice(5), exp: sumType(l, 'exp'), inc: sumType(l, 'inc') }; }), limit)}
-    <div class="small muted" style="margin-top:6px"><i class="dot" style="background:var(--accent)"></i>Chi <i class="dot" style="background:var(--green);margin-left:10px"></i>Thu${limit ? ' <span style="margin-left:10px">┄ Hạn mức</span>' : ''}</div></div>`;
+    <div class="small muted" style="margin-top:6px"><i class="dot" style="background:var(--note)"></i>Chi <i class="dot" style="background:var(--teal);margin-left:10px"></i>Thu${limit ? ' <span style="margin-left:10px">┄ Hạn mức</span>' : ''}</div></div>`;
 
   // Sổ tiết kiệm sắp / đã đáo hạn
   const due = D.savings.filter(x => !x.closed && daysUntil(maturity(x)) <= 7);
@@ -223,10 +239,10 @@ function viewHome() {
   return h;
 }
 
-function donut(vals, total) {
+function donut(vals, total, cols) {
   const R = 52, C = 2 * Math.PI * R; let off = 0;
-  const segs = vals.map((v, i) => { const len = v / total * C; const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${COLORS[i % COLORS.length]}" stroke-width="22" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`; off += len; return s; }).join('');
-  return `<svg viewBox="0 0 140 140" width="150" height="150" style="display:block;margin:0 auto">${segs}<text x="70" y="66" text-anchor="middle" style="font-size:11px">Tổng chi</text><text x="70" y="82" text-anchor="middle" style="font-size:14px;font-weight:700;fill:var(--text)">${fmtShort(total)}</text></svg>`;
+  const segs = vals.map((v, i) => { const len = v / total * C; const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${cols[i]}" stroke-width="18" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`; off += len; return s; }).join('');
+  return `<svg viewBox="0 0 140 140" width="150" height="150" style="display:block;margin:0 auto">${segs}<text x="70" y="66" text-anchor="middle" style="font-size:11px">Tổng chi</text><text x="70" y="82" text-anchor="middle" style="font-size:14px;font-weight:700;fill:var(--ink)">${fmtShort(total)}</text></svg>`;
 }
 function barChart(data, limit) {
   const W = 320, H = 150, pb = 18, pt = 14;
@@ -234,12 +250,12 @@ function barChart(data, limit) {
   const bw = W / data.length; const sc = v => (H - pb - pt) * v / max;
   let s = data.map((d, i) => {
     const x = i * bw + bw / 2;
-    return `<rect x="${x - 15}" y="${H - pb - sc(d.exp)}" width="14" height="${sc(d.exp)}" rx="3" fill="var(--accent)"/>
-      <rect x="${x + 1}" y="${H - pb - sc(d.inc)}" width="14" height="${sc(d.inc)}" rx="3" fill="var(--green)"/>
+    return `<rect x="${x - 15}" y="${H - pb - sc(d.exp)}" width="14" height="${sc(d.exp)}" rx="3" fill="var(--note)"/>
+      <rect x="${x + 1}" y="${H - pb - sc(d.inc)}" width="14" height="${sc(d.inc)}" rx="3" fill="var(--teal)"/>
       <text x="${x}" y="${H - 4}" text-anchor="middle">${d.label}</text>
       ${d.exp ? `<text x="${x - 8}" y="${H - pb - sc(d.exp) - 3}" text-anchor="middle" style="font-size:8px">${fmtShort(d.exp)}</text>` : ''}`;
   }).join('');
-  if (limit) s += `<line x1="0" x2="${W}" y1="${H - pb - sc(limit)}" y2="${H - pb - sc(limit)}" stroke="var(--red)" stroke-dasharray="4 4" stroke-width="1"/>`;
+  if (limit) s += `<line x1="0" x2="${W}" y1="${H - pb - sc(limit)}" y2="${H - pb - sc(limit)}" stroke="var(--brick)" stroke-dasharray="4 4" stroke-width="1"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>`;
 }
 function lineChart() {
@@ -247,8 +263,8 @@ function lineChart() {
   if (pts.length < 2) return `<div class="small muted">Biểu đồ tài sản theo tháng sẽ hiện khi có từ 2 tháng dữ liệu.</div>`;
   const W = 320, H = 90, vals = pts.map(p => p[1]); const mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1;
   const xy = pts.map((p, i) => [i * (W - 20) / (pts.length - 1) + 10, H - 18 - (p[1] - mn) / r * (H - 32)]);
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${xy.map(p => p.join(',')).join(' ')}"/>
-    ${xy.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--accent)"/><text x="${p[0]}" y="${H - 3}" text-anchor="middle">T${+pts[i][0].slice(5)}</text>`).join('')}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%"><polyline fill="none" stroke="var(--note)" stroke-width="2" points="${xy.map(p => p.join(',')).join(' ')}"/>
+    ${xy.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--note)"/><text x="${p[0]}" y="${H - 3}" text-anchor="middle">T${+pts[i][0].slice(5)}</text>`).join('')}</svg>`;
 }
 
 /* ---------- Tab Sổ chi tiêu ---------- */
@@ -262,17 +278,17 @@ function viewTx() {
   list.forEach(t => (groups[t.date] = groups[t.date] || []).push(t));
   for (const [d, items] of Object.entries(groups)) {
     const day = sumType(items, 'exp');
-    h += `<h2 class="flex"><span>${dateVN(d)}</span><span>${day ? '−' + fmt(day) : ''}</span></h2><div class="list">` + items.map(txRow).join('') + `</div>`;
+    h += `<h2 class="flex day"><span>${dayVN(d)}</span><span>${day ? '−' + fmt(day) : ''}</span></h2><div class="list">` + items.map(txRow).join('') + `</div>`;
   }
   return h;
 }
 function txRow(t) {
   if (t.type === 'trf') {
-    return `<div class="row" data-act="editTx" data-id="${t.id}"><div class="ico">⇄</div><div class="mid"><div class="t">Chuyển tiền</div><div class="s">${esc(accName(t.acc))} → ${esc(accName(t.to))}${t.note ? ' · ' + esc(t.note) : ''}</div></div><div class="amt muted">${fmt(t.amount)}</div></div>`;
+    return `<div class="row" data-act="editTx" data-id="${t.id}"><div class="ico" style="--c:#7f8f88">⇄</div><div class="mid"><div class="t">Chuyển tiền</div><div class="s">${esc(accName(t.acc))} → ${esc(accName(t.to))}${t.note ? ' · ' + esc(t.note) : ''}</div></div><div class="amt muted">${fmt(t.amount)}</div></div>`;
   }
   const c = cat(t.cat);
   const sub = [t.sub, t.note, t.purpose && 'Mục đích: ' + t.purpose].filter(Boolean).map(esc).join(' · ');
-  return `<div class="row" data-act="editTx" data-id="${t.id}"><div class="ico">${c.icon}</div><div class="mid"><div class="t">${esc(c.name)}</div><div class="s">${sub || esc(accName(t.acc))}</div></div><div class="amt ${t.type === 'inc' ? 'pos' : 'neg'}">${t.type === 'inc' ? '+' : '−'}${fmt(t.amount)}</div></div>`;
+  return `<div class="row" data-act="editTx" data-id="${t.id}"><div class="ico" ${icoC(t.cat)}>${c.icon}</div><div class="mid"><div class="t">${esc(c.name)}</div><div class="s">${sub || esc(accName(t.acc))}</div></div><div class="amt ${t.type === 'inc' ? 'pos' : 'neg'}">${t.type === 'inc' ? '+' : '−'}${fmt(t.amount)}</div></div>`;
 }
 
 /* ---------- Form giao dịch ---------- */
@@ -291,7 +307,7 @@ function drawTx() {
   h += `<div class="fields"><label class="f"><span>Số tiền (gõ 45k, 1tr2, 150000…)</span><input class="amount" id="f-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(f.amount)}"></label>
     <label class="f"><span id="f-amt-preview">${f.amount ? fmt(parseAmount(f.amount)) : '&nbsp;'}</span></label></div>`;
   if (f.type !== 'trf') {
-    h += `<div class="small muted" style="margin:0 4px">Hạng mục</div><div class="chips">` + cats.map(c => `<button class="chip ${f.cat === c.id ? 'on' : ''}" data-act="pickCat" data-id="${c.id}">${c.icon} ${esc(c.name)}</button>`).join('') + `</div>`;
+    h += `<div class="small muted" style="margin:0 4px">Hạng mục</div><div class="chips">` + cats.map(c => `<button class="chip ${f.cat === c.id ? 'on' : ''}" ${icoC(c.id)} data-act="pickCat" data-id="${c.id}">${c.icon} ${esc(c.name)}</button>`).join('') + `</div>`;
     const c = cats.find(x => x.id === f.cat);
     if (c?.subs.length) h += `<div class="small muted" style="margin:0 4px">Chi tiết</div><div class="chips">` + c.subs.map(s => `<button class="chip ${f.sub === s ? 'on' : ''}" data-act="pickSub" data-v="${esc(s)}">${esc(s)}</button>`).join('') + `</div>`;
   }
@@ -339,7 +355,7 @@ function parseBill(text) {
 function subRow(s) {
   const d = daysUntil(s.next);
   const when = !s.active ? 'Đã tạm dừng' : d < 0 ? `Quá hạn ${-d} ngày` : d === 0 ? 'Gia hạn hôm nay' : `Gia hạn ${dateVN(s.next)} (còn ${d} ngày)`;
-  return `<div class="row" data-act="editSub" data-id="${s.id}"><div class="ico">${cat(s.cat).icon}</div><div class="mid"><div class="t">${esc(s.name)}${s.auto ? '' : '<span class="tag">nhắc</span>'}</div><div class="s ${s.active && d <= 3 ? 'warn' : ''}">${when}</div></div>
+  return `<div class="row" data-act="editSub" data-id="${s.id}"><div class="ico" ${icoC(s.cat)}>${cat(s.cat).icon}</div><div class="mid"><div class="t">${esc(s.name)}${s.auto ? '' : '<span class="tag">nhắc</span>'}</div><div class="s ${s.active && d <= 3 ? 'warn' : ''}">${when}</div></div>
     <div class="amt">${fmt(s.amount)}<div class="s">/${s.cycle === 'year' ? 'năm' : 'tháng'}</div></div></div>`;
 }
 function viewSubs() {
@@ -373,14 +389,14 @@ function viewAssets() {
   const nw = netWorth();
   let h = `<div class="card"><div class="small muted">Tài sản ròng (tài sản − nợ)</div><div class="big">${fmt(nw.total)}</div>
     <div class="small muted">Tài khoản ${fmt(nw.accs)} · Tiết kiệm ${fmt(nw.sav)} · Khác ${fmt(nw.assets)}</div></div>`;
-  h += `<h2 class="flex"><span>Tiền & tài khoản</span><a data-act="addAcc" style="color:var(--accent);text-transform:none;font-size:15px">+ Thêm</a></h2><div class="list">` +
+  h += `<h2 class="flex"><span>Tiền & tài khoản</span><a data-act="addAcc" style="color:var(--note);text-transform:none;font-size:15px">+ Thêm</a></h2><div class="list">` +
     D.accounts.map(a => { const b = accBalance(a); return `<div class="row" data-act="editAcc" data-id="${a.id}"><div class="ico">${ACC_TYPES[a.type]?.[0]}</div><div class="mid"><div class="t">${esc(a.name)}</div><div class="s">${ACC_TYPES[a.type]?.[1]}</div></div><div class="amt ${b < 0 ? 'bad' : ''}">${fmt(b)}</div></div>`; }).join('') + `</div>`;
-  h += `<h2 class="flex"><span>Tài sản khác & khoản nợ</span><a data-act="addAsset" style="color:var(--accent);text-transform:none;font-size:15px">+ Thêm</a></h2>`;
+  h += `<h2 class="flex"><span>Tài sản khác & khoản nợ</span><a data-act="addAsset" style="color:var(--note);text-transform:none;font-size:15px">+ Thêm</a></h2>`;
   h += D.assets.length ? `<div class="list">` + D.assets.map(a => `<div class="row" data-act="editAsset" data-id="${a.id}"><div class="ico">${ASSET_TYPES[a.type]?.[0]}</div><div class="mid"><div class="t">${esc(a.name)}</div><div class="s">${ASSET_TYPES[a.type]?.[1]}${a.note ? ' · ' + esc(a.note) : ''}</div></div><div class="amt ${a.type === 'loan' ? 'bad' : ''}">${a.type === 'loan' ? '−' : ''}${fmt(a.value)}</div></div>`).join('') + `</div>`
     : `<div class="empty">Thêm vàng, ngoại tệ, chứng khoán, quỹ, xe, tiền cho mượn, khoản vay… Giá trị bạn tự cập nhật khi thay đổi.</div>`;
   const open = D.savings.filter(x => !x.closed).sort((a, b) => maturity(a).localeCompare(maturity(b)));
   const totInt = open.reduce((s, x) => s + interestAt(x), 0);
-  h += `<h2 class="flex"><span>Sổ tiết kiệm</span><a data-act="addSav" style="color:var(--accent);text-transform:none;font-size:15px">+ Thêm</a></h2>`;
+  h += `<h2 class="flex"><span>Sổ tiết kiệm</span><a data-act="addSav" style="color:var(--note);text-transform:none;font-size:15px">+ Thêm</a></h2>`;
   h += open.length ? `<div class="list">${open.map(savRow).join('')}</div><div class="hint">Tổng gốc ${fmt(open.reduce((s, x) => s + x.amount, 0))} · lãi dự kiến khi đáo hạn ${fmt(totInt)}</div>`
     : `<div class="empty">Chưa có sổ tiết kiệm. Thêm sổ để app tính lãi và nhắc ngày đáo hạn.</div>`;
   h += `<button class="btn" data-act="rates">📊 So sánh lãi suất các ngân hàng</button>`;
@@ -421,7 +437,7 @@ const interestAt = s => s.amount * s.rate / 100 * daysBetween(s.start, maturity(
 function savRow(s) {
   const m = maturity(s), d = daysUntil(m);
   const when = s.closed ? `Tất toán ${dateVN(s.closedAt || m)}` : d < 0 ? `Đã đáo hạn ${-d} ngày — cần xử lý` : d === 0 ? 'Đáo hạn hôm nay' : `Đáo hạn ${dateVN(m)} (còn ${d} ngày)`;
-  return `<div class="row" data-act="editSav" data-id="${s.id}"><div class="ico">🐷</div><div class="mid"><div class="t">${esc(s.bank)}</div><div class="s">${s.term} tháng · ${s.rate}%/năm</div><div class="s ${!s.closed && d <= 7 ? 'warn' : ''}">${when}</div></div>
+  return `<div class="row" data-act="editSav" data-id="${s.id}"><div class="ico" style="--c:#b8862a">🐷</div><div class="mid"><div class="t">${esc(s.bank)}</div><div class="s">${s.term} tháng · ${s.rate}%/năm</div><div class="s ${!s.closed && d <= 7 ? 'warn' : ''}">${when}</div></div>
     <div class="amt ${s.closed ? 'muted' : ''}">${fmt(s.amount)}<div class="s pos">+${fmtShort(s.closed ? s.interestPaid || 0 : interestAt(s))}</div></div></div>`;
 }
 let RATES = null;
@@ -435,7 +451,7 @@ function openSav(id) {
     <div class="fields"><label class="f"><span>Ngân hàng</span><input id="v-bank" list="bank-list" value="${esc(s.bank)}" placeholder="VD: Techcombank"><datalist id="bank-list">${banks}</datalist></label>
     <label class="f"><span>Số tiền gửi</span><input id="v-amount" inputmode="decimal" value="${esc(s.amount)}" placeholder="VD: 50tr"></label>
     <label class="f"><span>Kỳ hạn</span><select id="v-term">${[1, 2, 3, 6, 9, 12, 13, 15, 18, 24, 36].map(t => `<option value="${t}" ${+s.term === t ? 'selected' : ''}>${t} tháng</option>`).join('')}</select></label>
-    <label class="f"><span>Lãi suất (%/năm) <a data-act="suggestRate" style="color:var(--accent)">· lấy từ bảng</a></span><input id="v-rate" inputmode="decimal" value="${esc(s.rate)}" placeholder="VD: 6.9"></label>
+    <label class="f"><span>Lãi suất (%/năm) <a data-act="suggestRate" style="color:var(--note)">· lấy từ bảng</a></span><input id="v-rate" inputmode="decimal" value="${esc(s.rate)}" placeholder="VD: 6.9"></label>
     <label class="f"><span>Ngày gửi</span><input type="date" id="v-start" value="${s.start}"></label>
     <label class="f"><span>Nhận lãi</span><select id="v-payout"><option value="end">Cuối kỳ</option><option value="monthly" ${s.payout === 'monthly' ? 'selected' : ''}>Hằng tháng</option></select></label>
     <label class="f"><span>Khi đáo hạn</span><select id="v-rollover">${[['none', 'Không tự tái tục'], ['principal', 'Tái tục gốc, rút lãi'], ['all', 'Tái tục cả gốc và lãi']].map(([k, l]) => `<option value="${k}" ${s.rollover === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
@@ -480,7 +496,7 @@ function openSettings() {
     <div class="hint">Dữ liệu chỉ nằm trên iPhone này. Hãy xuất sao lưu định kỳ (ví dụ đầu mỗi tháng) và lưu vào iCloud Drive. Nếu xoá app khỏi màn hình chính, dữ liệu sẽ mất.</div>
     <h2>Khác</h2>
     <button class="btn danger" data-act="reset">Xoá toàn bộ dữ liệu</button>
-    <div class="hint" style="text-align:center">Money Keeper · bản 1.1</div>`);
+    <div class="hint" style="text-align:center">Money Keeper · bản 1.2</div>`);
 }
 function openBudget() {
   const exp = D.cats.filter(c => c.kind === 'exp' && !c.hidden);
@@ -493,7 +509,7 @@ function openCats(kind = 'exp') {
   const list = D.cats.filter(c => c.kind === kind);
   openSheet(sheetHead('Hạng mục') + `<div class="seg">${[['exp', 'Chi tiêu'], ['inc', 'Thu nhập']].map(([k, l]) => `<button data-act="catsKind" data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div>
     <button class="btn primary" data-act="editCat" data-kind="${kind}">+ Thêm hạng mục</button>
-    <div class="list">${list.map(c => `<div class="row" data-act="editCat" data-id="${c.id}"><div class="ico">${c.icon}</div><div class="mid"><div class="t">${esc(c.name)}${c.hidden ? '<span class="tag">ẩn</span>' : ''}</div><div class="s">${c.subs.map(esc).join(', ') || '—'}</div></div><div class="muted">›</div></div>`).join('')}</div>`);
+    <div class="list">${list.map(c => `<div class="row" data-act="editCat" data-id="${c.id}"><div class="ico" ${icoC(c.id)}>${c.icon}</div><div class="mid"><div class="t">${esc(c.name)}${c.hidden ? '<span class="tag">ẩn</span>' : ''}</div><div class="s">${c.subs.map(esc).join(', ') || '—'}</div></div><div class="muted">›</div></div>`).join('')}</div>`);
 }
 function openCat(id, kind) {
   const c = id ? cat(id) : { icon: '🏷️', name: '', subs: [], kind, hidden: false };
