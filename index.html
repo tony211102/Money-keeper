@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Money Keeper">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Money Keeper</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <h1 id="title">Tổng quan</h1>
+  <button class="icon-btn" data-act="settings" aria-label="Cài đặt">⚙︎</button>
+</header>
+<main id="view"></main>
+<button id="fab" data-act="addTx" aria-label="Thêm giao dịch">+</button>
+<nav id="tabs">
+  <button data-tab="home" class="on"><span>◉</span>Tổng quan</button>
+  <button data-tab="tx"><span>☰</span>Sổ chi tiêu</button>
+  <button data-tab="subs"><span>↻</span>Định kỳ</button>
+  <button data-tab="assets"><span>◆</span>Tài sản</button>
+</nav>
+<div id="sheet-bg" data-act="close"></div>
+<section id="sheet" role="dialog"></section>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
